@@ -1,70 +1,69 @@
 (function() {
-    console.log('[Wisbe Widget] Iniciando script v3...');
-
-    // Configuración Base
+    // Detectar automáticamente la base URL desde el script
+    const scriptTag = document.currentScript;
     let BASE_URL = 'https://wisbe.xyz';
-
-    // Detectar si estamos en un entorno de desarrollo o local
-    try {
-        const scripts = document.getElementsByTagName('script');
-        for (let i = 0; i < scripts.length; i++) {
-            const s = scripts[i];
-            if (s.src && s.src.includes('widget.js')) {
-                const url = new URL(s.src, window.location.href);
-                // Si no es el dominio oficial, usamos el origen del script como base
-                if (!url.hostname.includes('wisbe.xyz') && url.hostname !== '') {
-                    BASE_URL = url.origin;
-                    console.log('[Wisbe Widget] Usando base alternativa:', BASE_URL);
-                }
-                break;
-            }
-        }
-    } catch(e) {
-        console.error('[Wisbe Widget] Error detectando base:', e);
+    if (scriptTag && scriptTag.src.includes('widget.js')) {
+        BASE_URL = new URL(scriptTag.src).origin;
     }
 
-    function createWidget(container, type) {
-        if (container.dataset.wisbeActive) return;
-        container.dataset.wisbeActive = 'true';
-
-        const domain = container.getAttribute('domain') || window.location.hostname;
-        console.log('[Wisbe Widget Legacy] Mapeando ' + type + ' para ' + domain + ' a Custom Element.');
-
-        // Lazy load WisbeUI if not present
-        if (!customElements.get('wisbe-gym' + type)) {
-            const uiScript = document.createElement('script');
-            uiScript.src = BASE_URL + '/wisbeUI.js';
-            document.head.appendChild(uiScript);
+    class WisbeWidget extends HTMLElement {
+        constructor() {
+            super();
+            this.attachShadow({ mode: 'open' });
         }
 
-        // Reemplazar el contenedor heredado por el nuevo Custom Element
-        const newWidget = document.createElement('wisbe-gym' + (type === 'nutricion' ? 'nutricion' : (type === 'rutinas' ? 'rutinas' : 'entrenadores')));
-        newWidget.setAttribute('domain', domain);
-        container.innerHTML = '';
-        container.appendChild(newWidget);
+        connectedCallback() {
+            const type = this.getAttribute('type') || 'rutinas';
+            const domain = this.getAttribute('domain') || window.location.hostname;
+            const height = this.getAttribute('height') || '800px';
+
+            const iframe = document.createElement('iframe');
+            iframe.src = `${BASE_URL}/${type}.html?domain=${domain}&embedded=true`;
+            iframe.style.width = '100%';
+            iframe.style.height = height;
+            iframe.style.border = 'none';
+            iframe.style.borderRadius = '20px';
+            iframe.style.overflow = 'hidden';
+
+            this.shadowRoot.appendChild(iframe);
+        }
     }
 
-    function scan() {
-        const config = [
-            { id: 'wisbe-nutricion', type: 'nutricion' },
+    if (!customElements.get('wisbe-widget')) {
+        customElements.define('wisbe-widget', WisbeWidget);
+    }
+
+    // Compatibilidad con divs tradicionales
+    function initWidgets() {
+        const containers = [
             { id: 'wisbe-rutinas', type: 'rutinas' },
+            { id: 'wisbe-nutricion', type: 'nutricion' },
             { id: 'wisbe-entrenadores', type: 'entrenadores' }
         ];
 
-        config.forEach(item => {
-            const el = document.getElementById(item.id);
-            if (el) createWidget(el, item.type);
+        containers.forEach(c => {
+            const el = document.getElementById(c.id);
+            if (el && !el.dataset.initialized) {
+                const domain = el.getAttribute('domain') || window.location.hostname;
+                const height = el.getAttribute('height') || '800px';
+
+                const iframe = document.createElement('iframe');
+                iframe.src = `${BASE_URL}/${c.type}.html?domain=${domain}&embedded=true`;
+                iframe.style.width = '100%';
+                iframe.style.height = height;
+                iframe.style.border = 'none';
+                iframe.style.borderRadius = '20px';
+                iframe.style.overflow = 'hidden';
+
+                el.appendChild(iframe);
+                el.dataset.initialized = 'true';
+            }
         });
     }
 
-    // Inicialización inmediata y repetitiva
-    if (document.readyState === 'complete') {
-        scan();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initWidgets);
     } else {
-        window.addEventListener('load', scan);
-        document.addEventListener('DOMContentLoaded', scan);
+        initWidgets();
     }
-
-    // Intervalo para entornos dinámicos
-    setInterval(scan, 1000);
 })();
