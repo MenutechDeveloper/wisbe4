@@ -1,0 +1,37 @@
+EXPLICACIÓN DEL FUNCIONAMIENTO DEL WIDGET WISBE (NATIVO)
+=======================================================
+
+¿Cómo se muestra la data y el diseño en el sitio del cliente SIN ARCHIVOS adicionales?
+--------------------------------------------------------------------------------------
+
+El sistema funciona mediante una arquitectura de "Web Components" (Custom Elements). El cliente NO necesita tener nutricion.html ni rutinas.html en su servidor. Solo necesita dos líneas:
+
+   <script src="https://wisbe.xyz/wisbeUI.js"></script>
+   <wisbe-gymnutricion domain="tudominio.xyz"></wisbe-gymnutricion>
+
+PROCESO INTERNO:
+
+1. CARGA DE LIBRERÍA: El script 'wisbeUI.js' define elementos HTML personalizados en el navegador del visitante.
+
+2. ENCAPSULAMIENTO (SHADOW DOM): Al insertar la etiqueta <wisbe-gymnutricion>, se crea un "mini-domo" aislado. Esto garantiza que el diseño "Luxury" de Wisbe no se rompa por los estilos que el cliente ya tenga en su sitio.
+
+3. RESOLUCIÓN DE DATOS:
+   - El widget lee el atributo 'domain'.
+   - Se conecta automáticamente a Supabase para encontrar al dueño del gimnasio asociado a ese dominio.
+   - Filtra y trae ÚNICAMENTE las recetas o rutinas que ese dueño ha creado desde su administrador en Wisbe.xyz.
+
+4. DISEÑO IDÉNTICO: El código interno del widget replica exactamente la estructura de Tailwind y el look-and-feel de las páginas originales, incluyendo modales animados y filtros de búsqueda.
+
+VENTAJAS DEL MODELO NATIVO:
+--------------------------
+
+- SEO Amigable: Al ser componentes nativos, los motores de búsqueda pueden indexar el contenido.
+- Sin Bloqueos: A diferencia de los iframes, este método no es bloqueado por navegadores modernos ni configuraciones de seguridad estrictas (X-Frame-Options).
+- Rapidez: Se carga directamente en el DOM del sitio cliente, compartiendo recursos de forma eficiente.
+- Actualización en Tiempo Real: Cualquier cambio que hagas en las recetas desde Wisbe.xyz se refleja INSTANTÁNEAMENTE en donde el cliente tenga pegado el widget.
+
+TROUBLESHOOTING:
+---------------
+
+1. DOMINIO CONFIGURADO: El dominio que el usuario ponga en el widget DEBE coincidir con el campo "Dominio" en su perfil de usuario dentro de Wisbe.xyz.
+2. CONSOLA DE ERRORES: Si el widget no carga, revisa la consola (F12). Verás mensajes descriptivos si el dominio no fue encontrado.
